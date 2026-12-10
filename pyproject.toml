@@ -1,45 +1,8 @@
 [build-system]
 build-backend = "setuptools.build_meta"
 requires = [
-  "ninja",
   "setuptools",
-  "torch",
 ]
-
-[tool.cibuildwheel]
-build = "cp312-* cp313-* cp314-*"
-skip = "*musllinux*"
-# This must be in sync with what PyTorch is using
-manylinux-x86_64-image = "manylinux_2_28"
-linux.environment-pass = [ "PIP_CACHE_DIR" ]
-linux.archs = [ "x86_64" ]
-# We are excluding all the libraries which PyTorch provides
-linux.repair-wheel-command = """\
-  auditwheel repair --exclude libtorch_cpu.so --exclude libtorch_python.so --exclude libtorch.so --exclude libc10.so \
-  -w {dest_dir} {wheel}\
-  """
-linux.before-all = """
-# If host provided PIP_CACHE_DIR, rewrite it to the /host mount inside the container
-if [ -n "$PIP_CACHE_DIR" ]; then
-  export PIP_CACHE_DIR="/host$PIP_CACHE_DIR"
-fi
-echo "PIP_CACHE_DIR=$PIP_CACHE_DIR"
-"""
-# If multiple wheels are built (e.g., all Python versions), the second wheel will fail due to a non-clean build directory
-# Hence, we just delete it to start fresh
-before-build = "python -c \"import shutil; shutil.rmtree('build', ignore_errors=True)\""
-before-test = "pip install -r dependencies/requirements-tests.txt"
-test-command = [
-  """\
-  python -c \"import os; from importlib.metadata import version; assert 'v' + version('imsy-htc') == \
-  os.getenv('CI_COMMIT_TAG'), os.getenv('CI_COMMIT_TAG')\"\
-  """,
-  'py.test --doctest-modules --import-mode=importlib --collect-only --pyargs "htc" "htc_projects"',
-  'python -c "from htc import settings; assert settings.src_dir == settings.htc_package_dir, settings.src_dir"',
-]
-macos.archs = [ "auto" ]
-macos.repair-wheel-command = "delocate-wheel --ignore-missing-dependencies --require-archs {delocate_archs} -w {dest_dir} -v {wheel}"
-windows.archs = [ "AMD64" ]
 
 [tool.ruff]
 target-version = "py312"
@@ -103,7 +66,7 @@ lint.pydocstyle.convention = "google"
 ini_options.addopts = "-v -ra --instafail"
 ini_options.script_launch_mode = "subprocess"
 ini_options.timeout = 1200
-ini_options.filterwarnings = [ "ignore::DeprecationWarning:^(?!htc|challenger_pydocker):" ]
+ini_options.filterwarnings = [ "ignore::DeprecationWarning:^(?!htc):" ]
 ini_options.markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
   "serial: always execute test sequentially (mainly for tests which use the GPU)",
@@ -125,6 +88,7 @@ ini_options.serial_notebooks = [
   "paper/MIA2024/ExamplePredictions.ipynb",
   "paper/MIA2024/BootstrapRanking.ipynb",
   "paper/NatureBME2026/ExamplePredictions.ipynb",
+  "paper/ScienceAdvances2025/FeatureImportanceSpectral.ipynb",
 ]
 # These notebooks must be skipped during testing due to missing files etc.
 ini_options.blacklisted_notebooks = [

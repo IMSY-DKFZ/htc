@@ -11,16 +11,16 @@ import pytest
 import torch
 from pandas.testing import assert_frame_equal
 
-from htc.cpp import segmentation_mask
 from htc.dataset_preparation.run_dataset_semantic import DatasetGeneratorSemantic
 from htc.settings import settings
 from htc.tivita.DataPath import DataPath
 from htc.utils.blosc_compression import decompress_file
 from htc.utils.helper_functions import median_table
+from htc.utils.LabelMapping import rgb_to_label_mask
 
 
 class TestDataGeneratorSemantic:
-    def test_segmentation_mask(self) -> None:
+    def test_rgb_to_label_mask(self) -> None:
         label_image = torch.tensor(
             [[[0, 0, 0], [0, 0, 0], [0, 0, 1]], [[0, 0, 2], [0, 0, 3], [0, 0, 3]]], dtype=torch.uint8
         )
@@ -30,13 +30,13 @@ class TestDataGeneratorSemantic:
             (0, 0, 2): 10,
             (0, 0, 3): 20,
         }
-        label_mask = segmentation_mask(label_image, color_mapping)
+        label_mask = rgb_to_label_mask(label_image, color_mapping)
 
         assert torch.all(label_mask == torch.tensor([[1, 1, 2], [10, 20, 20]], dtype=torch.uint8))
 
         label_image[1, 2, :] = torch.tensor([0, 0, 4], dtype=torch.uint8)
         with pytest.raises(AssertionError, match=r"not part of the mapping.*(0, 0, 4)"):
-            segmentation_mask(label_image, color_mapping)
+            rgb_to_label_mask(label_image, color_mapping)
 
     def test_data_generation(self, make_tmp_example_data: Callable) -> None:
         set_start_method("spawn", force=True)  # Avoid timeouts due to multiprocessing

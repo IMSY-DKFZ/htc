@@ -7,11 +7,13 @@ from typing import TYPE_CHECKING, Self
 
 import numpy as np
 import torch
+from matplotlib.colors import to_rgba
 
-from htc.cpp import automatic_numpy_conversion, tensor_mapping
+from htc.models.common.torch_helpers import tensor_mapping
 from htc.settings import settings
 from htc.tivita.DatasetSettings import DatasetSettings
 from htc.utils.Config import Config
+from htc.utils.general import automatic_numpy_conversion
 from htc.utils.Task import Task
 from htc.utils.type_from_string import variable_from_string
 
@@ -414,3 +416,73 @@ class LabelMapping:
             raise ValueError(f"Invalid task: {task}")
 
         return mapping_obj
+
+
+@automatic_numpy_conversion
+def rgb_to_label_mask(
+    rgb_image: torch.Tensor | np.ndarray, color_to_label: dict[tuple[int, int, int], int]
+) -> torch.Tensor | np.ndarray:
+    """
+    Converts an RGB annotation image into a label mask by replacing each color with its label index. Every color in the image must be a key in color_to_label.
+
+    >>> rgb_image = torch.tensor([[[255, 0, 0], [0, 0, 255]]], dtype=torch.uint8)
+    >>> rgb_to_label_mask(rgb_image, {(255, 0, 0): 1, (0, 0, 255): 2})
+    tensor([[1, 2]], dtype=torch.uint8)
+
+    Args:
+        rgb_image: Annotation image of shape (height, width, 3) with dtype uint8.
+        color_to_label: Mapping from an (r, g, b) color to its label index.
+
+    Returns: Label mask of shape (height, width) with dtype uint8.
+    """
+    assert rgb_image.shape[-1] == 3, "The image must have a color dimension"
+    assert rgb_image.dtype == torch.uint8, "The image must be an RGB color image"
+
+    colors_image = np.unique(rgb_image.reshape(-1, rgb_image.shape[2]), axis=0)
+    colors_image_set = {tuple(r.tolist()) for r in colors_image}
+    colors_mapping_set = set(color_to_label.keys())
+    assert colors_image_set == colors_mapping_set, (
+        "There must be a color mapping for every color in the image. However, the following colors of the image are"
+        f" not part of the mapping: {colors_image_set - colors_mapping_set}"
+    )
+
+    # Encode each RGB color as one integer and look it up in the sorted color keys
+    def encode(rgb: torch.Tensor) -> torch.Tensor:
+        return (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
+
+    keys = encode(torch.tensor(list(color_to_label.keys()), dtype=torch.int32, device=rgb_image.device))
+    values = torch.tensor(list(color_to_label.values()), dtype=torch.uint8, device=rgb_image.device)
+    keys, order = keys.sort()
+    label_mask = values[order][torch.searchsorted(keys, encode(rgb_image.to(torch.int32)))]
+    assert rgb_image.shape[:2] == label_mask.shape, "Invalid shape for the label mask"
+
+    return label_mask
+
+
+@automatic_numpy_conversion
+def label_mask_to_rgba(label_mask: torch.Tensor | np.ndarray, label_mapping: LabelMapping) -> torch.Tensor | np.ndarray:
+    """
+    Converts a label mask into an RGBA image (e.g. for plotting) by replacing each label index with its color from the label mapping.
+
+    >>> mapping = LabelMapping({"a": 0, "b": 1}, last_valid_label_index=1, label_colors={"a": "#FFFFFF", "b": "#000000"})
+    >>> label_mask_to_rgba(torch.tensor([[0, 1, 1]]), mapping)
+    tensor([[[1., 1., 1., 1.],
+             [0., 0., 0., 1.],
+             [0., 0., 0., 1.]]])
+
+    Args:
+        label_mask: Label mask of shape (height, width) with integer label indices.
+        label_mapping: Label mapping which defines a color for every label index in the mask.
+
+    Returns: RGBA image of shape (height, width, 4) with float values in [0, 1].
+    """
+    assert len(label_mask.shape) == 2, "The label mask must be two-dimensional"
+
+    labels, inverse = label_mask.to(torch.int64).unique(return_inverse=True)
+    colors = torch.tensor(
+        [to_rgba(label_mapping.index_to_color(i)) for i in labels.tolist()],
+        dtype=torch.float32,
+        device=label_mask.device,
+    )
+
+    return colors[inverse]

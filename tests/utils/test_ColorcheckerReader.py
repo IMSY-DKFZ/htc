@@ -1,11 +1,16 @@
 # SPDX-FileCopyrightText: 2022 Division of Intelligent Medical Systems, DKFZ
 # SPDX-License-Identifier: MIT
 
+import numpy as np
 import pytest
 import torch
 from lightning import seed_everything
 
-from htc.utils.ColorcheckerReader import ColorcheckerReader
+from htc.utils.ColorcheckerReader import (
+    ColorcheckerReader,
+    colorchecker_automask,
+    colorchecker_automask_search_area,
+)
 from htc.utils.test_helpers import DataPathArray
 
 
@@ -111,3 +116,26 @@ class TestColorcheckerReader:
         for key in mask_params["mask_0"].keys():
             assert reader.mask_params["mask_0"][key] == mask_params["mask_0"][key]
             assert reader.mask_params["mask_1"][key] == mask_params["mask_1"][key]
+
+    @pytest.mark.parametrize("cc_board", ["cc_classic", "cc_passport"])
+    def test_numpy(self, cc_board: str) -> None:
+        seed_everything(42)
+        img = torch.rand(480, 640, 3, dtype=torch.float32)
+        params = {
+            "cc_board": cc_board,
+            "square_size": 26,
+            "safety_margin": 4,
+            "square_dist_vertical": 35,
+            "square_dist_horizontal": 35,
+        }
+
+        mask_params = colorchecker_automask(img, **params)
+        mask_params_np = colorchecker_automask(img.numpy(), **params)
+        assert mask_params_np == mask_params
+        assert all(type(v) == int for m in mask_params_np.values() for v in m.values())
+
+        search_area = colorchecker_automask_search_area(img, **params)
+        search_area_np = colorchecker_automask_search_area(img.numpy(), **params)
+        assert type(search_area_np) == np.ndarray
+        assert search_area_np.dtype == np.int32
+        assert np.all(search_area_np == search_area.numpy())

@@ -5,6 +5,18 @@
         },
         {
             "pattern": "^https://www.science.org"
+        },
+        {
+            "pattern": "^https://doi.org/10.1515/bmt-2017-0155"
+        },
+        {
+            "pattern": "^https://doi.org/10.1038/s41597-023-02315-8"
+        },
+        {
+            "pattern": "^https://doi.org/10.1038/s41551-025-01585-4"
+        },
+        {
+            "pattern": "^https://doi.org/10.1038/s41598-022-15040-w"
         }
     ],
     "replacementPatterns": [

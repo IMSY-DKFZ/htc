@@ -7,28 +7,57 @@ on:
 
 jobs:
   build_wheels:
-    name: Build wheels on ${{ matrix.os }}
+    name: Build wheel (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/checkout@v6
 
-      # cibuildwheel is configured via pyproject.toml
-      - name: Build wheels with cibuildwheel
-        uses: pypa/cibuildwheel@v3.4.0
-        env:
-          CIBW_ENVIRONMENT: CI_COMMIT_TAG="${{  github.ref_name }}"
-          # Force UTF-8 mode (especially for Windows)
-          PYTHONUTF8: 1
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+          cache-dependency-path: "dependencies/requirements*.txt"
 
-      - name: Upload wheels
+      - name: Build wheel
+        run: |
+          pip install build
+          python -m build . --wheel
+
+      # The wheel is pure Python (py3-none-any) and identical across the matrix, so upload it only once
+      # (artifact names must be unique per workflow run, otherwise upload-artifact fails with a conflict)
+      - name: Upload wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
         uses: actions/upload-artifact@v7
         with:
-          name: wheels-${{ matrix.os }}
-          path: ./wheelhouse/*.whl
+          name: wheels-py3
+          path: dist/*.whl
+
+      - name: Install wheel
+        env:
+          HTC_ADD_NETWORK_ALTERNATIVES: false
+        run: |
+          pip install -r dependencies/requirements-tests.txt
+          pip install dist/*.whl
+
+      - name: Basic test for the wheel package
+        env:
+          CI_COMMIT_TAG: ${{ github.ref_name }}
+        # Run outside the source directory to ensure that the installed wheel is used
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "import os; from importlib.metadata import version; assert 'v' + version('imsy-htc') == os.getenv('CI_COMMIT_TAG'), os.getenv('CI_COMMIT_TAG')"
+          py.test --doctest-modules --import-mode=importlib --collect-only --pyargs "htc" "htc_projects"
+          python -c "from htc import settings; assert settings.src_dir == settings.htc_package_dir, settings.src_dir"
 
   build_sdist:
     name: Build source distribution (sdist)
@@ -60,12 +89,11 @@ jobs:
           name: wheels-source
           path: dist/*.tar.gz
 
-      - name: Build building extension from sdist package
+      - name: Install sdist package
         env:
           HTC_ADD_NETWORK_ALTERNATIVES: false
         run: |
           pip install -r dependencies/requirements-tests.txt
-          pip install torch
           pip install dist/*.tar.gz
 
       - name: Basic test for the sdist package

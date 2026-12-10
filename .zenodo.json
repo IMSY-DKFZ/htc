@@ -1,0 +1,17 @@
+{
+    "title": "Hyperspectral Tissue Classification",
+    "upload_type": "software",
+    "creators": [
+        { "name": "Sellner, Jan", "orcid": "0000-0003-4469-8343" },
+        { "name": "Seidlitz, Silvia", "orcid": "0000-0002-1122-4793" },
+        { "name": "Bender, Christoph", "orcid": "0009-0009-5432-774X" },
+        { "name": "Klütz, Vera" },
+        { "name": "Gutzmann, Maximilian" }
+    ],
+    "contributors": [
+        { "name": "Seitel, Alexander", "type": "ProjectLeader", "orcid": "0000-0002-5919-9646" },
+        { "name": "Maier-Hein, Lena", "type": "ProjectLeader", "orcid": "0000-0003-4910-9368" }
+    ],
+    "license": "MIT",
+    "grants": [{ "id": "10.13039/501100000780::101002198" }]
+}

@@ -33,6 +33,14 @@ if __name__ == "__main__":
         default=None,
         help="Run tests in parallel. Supply the number of cores to use or auto to use all.",
     )
+
+    parser.add_argument(
+        "--no-color",
+        default=False,
+        action="store_true",
+        help="Disable colored output in pytest.",
+    )
+
     args, pytest_args = parser.parse_known_args()
 
     # Add -v to see failures directly
@@ -58,6 +66,9 @@ if __name__ == "__main__":
 
     if args.parallel is not None:
         command += f" -n {args.parallel} --dist loadscope"
+
+    if args.no_color:
+        command += " --color=no"
 
     assert settings.datasets.network_data is not None and settings.datasets.network_data.exists(), (
         f"The network folder {settings.datasets.network_data} is not available. Please make sure that the network drive is mounted before running the tests:\n{os.environ['PATH_E130_Projekte'] = }"

@@ -14,7 +14,6 @@ from nbconvert import HTMLExporter
 from nbconvert.preprocessors import ExecutePreprocessor
 from traitlets.config import Config as NBConfig
 
-from htc.cpp import automatic_numpy_conversion
 from htc.models.data.DataSpecification import DataSpecification
 from htc.settings import settings
 from htc.settings_seg import settings_seg
@@ -22,6 +21,7 @@ from htc.tivita.DataPath import DataPath
 from htc.tivita.DatasetSettings import DatasetSettings
 from htc.utils._MedianTableHelper import _MedianTableHelper
 from htc.utils.Config import Config
+from htc.utils.general import automatic_numpy_conversion
 from htc.utils.LabelMapping import LabelMapping
 from htc.utils.Task import Task
 
@@ -126,7 +126,7 @@ def median_table(
     >>> df.iloc[0]  # doctest: +ELLIPSIS
     image_name ... P041#2019_12_14_12_01_09...
     subject_name ... P041...
-    median_normalized_spectrum ... [0.0038273174, 0.0038260417, 0.0040428545, 0.0...
+    median_normalized_spectrum ... [0.003827..., 0.003826..., 0.00404..., 0.0...
 
     Besides basic info about the image and the median spectra (`median_normalized_spectrum`), all available metadata is included in the table as well:
     >>> df.columns.to_list()

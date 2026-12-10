@@ -63,6 +63,10 @@ class HTCDatasetStream(SharedMemoryDatasetMixin, HTCDataset, IterableDataset):
         expected_keys = set(self.shared_dict.keys())
 
         for sample in self.iter_samples():  # Each worker iterates over its own samples
+            # if sample comes from DataserPixelStream, or a subclass
+            is_pixel = sample.get("is_pixel", False)
+            sample.pop("is_pixel", None)
+
             n_samples = None
             self.image_index = worker_base_index + i
 
@@ -76,7 +80,7 @@ class HTCDatasetStream(SharedMemoryDatasetMixin, HTCDataset, IterableDataset):
             for key, tensor in sample.items():
                 assert i == (i % self.batch_part_size), "The index must never go beyond the batch part size"
 
-                if isinstance(tensor, torch.Tensor) and len(tensor.names) > 0 and tensor.names[0] == "B":
+                if isinstance(tensor, torch.Tensor) and is_pixel:
                     # Subclasses (e.g. pixel dataset) may directly return batch parts instead of individual samples
                     n_samples_current = tensor.size(0)
                     self.shared_dict[key][

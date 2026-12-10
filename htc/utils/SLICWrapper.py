@@ -4,8 +4,8 @@
 import numpy as np
 import torch
 
-from htc.cpp import automatic_numpy_conversion
 from htc.settings import settings
+from htc.utils.general import automatic_numpy_conversion
 from htc.utils.import_extra import requires_extra
 
 try:

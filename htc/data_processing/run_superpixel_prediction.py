@@ -19,12 +19,12 @@ from htc.utils.parallel import p_map
 
 def aggregate_results(i: int, dataset_all: DatasetImage, tolerances: list[float]) -> dict[str, dict | Any]:
     sample = dataset_all[i]
-    result = EvaluateSuperpixelImage().evaluate_cpp(sample)
+    result = EvaluateSuperpixelImage().evaluate(sample)
     result_eval = result["evaluation"]
     subject_name = dataset_all.paths[i].subject_name
     timestamp = dataset_all.paths[i].timestamp
 
-    predictions = result["predictions"].unsqueeze(dim=0)
+    predictions = result["assignments"].unsqueeze(dim=0)
     labels = sample["labels"].unsqueeze(dim=0)
     mask = sample["valid_pixels"].unsqueeze(dim=0)
 

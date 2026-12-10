@@ -7,7 +7,7 @@ from collections.abc import Iterator
 import torch
 from torch.utils.data import Sampler
 
-from htc.cpp import hierarchical_bootstrapping, hierarchical_bootstrapping_labels
+from htc.models.common.hierarchical_bootstrapping import hierarchical_bootstrapping, hierarchical_bootstrapping_labels
 from htc.models.common.utils import adjust_epoch_size
 from htc.models.data.DataSpecification import DataSpecification
 from htc.models.image.DatasetImage import DatasetImage

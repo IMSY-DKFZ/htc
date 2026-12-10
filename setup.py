@@ -1,13 +1,11 @@
 # SPDX-FileCopyrightText: 2022 Division of Intelligent Medical Systems, DKFZ
 # SPDX-License-Identifier: MIT
 
-import os
 import re
 from pathlib import Path
 
 from setuptools import find_namespace_packages, setup
 from setuptools.command.sdist import sdist
-from torch.utils import cpp_extension
 
 
 class ExtendedSdist(sdist):
@@ -62,17 +60,9 @@ repo_root = Path(__file__).parent
 requirements = "dependencies/requirements.txt"
 requirements_extra = "dependencies/requirements-extra.txt"
 
-source_files = sorted(repo_root.rglob("htc/cpp/*.cpp"))
-source_files = [str(f.relative_to(repo_root)) for f in source_files]
-
-if os.name == "nt":
-    compiler_flags = ["/O2", "/std:c++20"]
-else:
-    compiler_flags = ["-O3", "-std=c++2a"]
-
 setup(
     name="imsy-htc",
-    version="0.1.0",
+    version="0.1.1",
     # We are using find_namespace_packages() instead of find_packages() to resolve this deprecation warning: https://github.com/pypa/setuptools/issues/3340
     packages=find_namespace_packages(include=["htc*"]),
     author="Division of Intelligent Medical Systems, DKFZ",
@@ -112,16 +102,9 @@ setup(
     extras_require={
         "extra": parse_requirements(repo_root / requirements_extra),
     },
-    package_data={"": ["*.json", "*.h", "*.js"]},
+    package_data={"": ["*.json", "*.js"]},
     entry_points={
         "console_scripts": ["htc=htc.cli:main"],
     },
-    ext_modules=[
-        cpp_extension.CppExtension(
-            name="htc._cpp",
-            sources=source_files,
-            extra_compile_args=compiler_flags,
-        )
-    ],
-    cmdclass={"build_ext": cpp_extension.BuildExtension, "sdist": ExtendedSdist},
+    cmdclass={"sdist": ExtendedSdist},
 )

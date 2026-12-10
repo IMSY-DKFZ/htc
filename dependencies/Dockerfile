@@ -1,7 +1,7 @@
 # Components which are needed for testing
 FROM imsy-htc-base
 
-# We need the Docker binaries for challenger-pydocker
+# We need the Docker binaries for the wrapper of challengeR
 RUN curl -fsSL https://get.docker.com -o /get-docker.sh \
  && sh /get-docker.sh \
  && rm /get-docker.sh
@@ -21,8 +21,13 @@ RUN apt install -y libmagickwand-dev \
  && pip install --no-cache-dir Wand \
  && sed -i '/disable ghostscript format types/,+6d' /etc/ImageMagick-6/policy.xml
 
-# Install chromium for kaleido, as it is explicitly required now
-RUN apt update && apt install -y chromium-browser
+# Install chromium for kaleido, as it is explicitly required now.
+# Normal apt install of chromium is not working because it is a snap package :(; which is why we download the .deb package directly from Google.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -O /tmp/google-chrome.deb \
+    && apt-get install -y --no-install-recommends /tmp/google-chrome.deb \
+    && rm -f /tmp/google-chrome.deb \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install and cache the static code checks
 # We need a git repo for pre-commit to work but we don't want to copy the main repo to the Docker container as it unnecessarily slows down the build process

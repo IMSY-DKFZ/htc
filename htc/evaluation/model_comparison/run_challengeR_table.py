@@ -9,11 +9,11 @@ from htc.settings_seg import settings_seg
 from htc.utils.import_extra import requires_extra
 
 try:
-    from challenger_pydocker import ChallengeR
+    from htc.evaluation.ChallengeR import ChallengeR
 
     _missing_library = ""
 except ImportError:
-    _missing_library = "challenger_pydocker"
+    _missing_library = "docker"
 
 
 def challengeR_table(

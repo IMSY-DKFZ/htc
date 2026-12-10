@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from htc.cpp import hierarchical_bootstrapping
+from htc.models.common.hierarchical_bootstrapping import hierarchical_bootstrapping
 from htc.settings import settings
 
 

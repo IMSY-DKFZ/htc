@@ -6,7 +6,7 @@ from collections.abc import Iterator
 import torch
 import torch.nn.functional as F
 
-from htc.cpp import spxs_predictions
+from htc.evaluation.evaluate_superpixels import spxs_label_assignment
 from htc.models.common.HTCDatasetStream import HTCDatasetStream
 from htc.models.common.utils import get_n_classes
 from htc.models.image.DatasetImage import DatasetImage
@@ -20,7 +20,7 @@ class DatasetSuperpixelStream(HTCDatasetStream):
             sample_img = DatasetImage([path], train=self.train, config=self.config)[0]
 
             # Calculate the mode value per superpixel, i.e. find the label which occurs most often in the superpixel
-            _, spxs_label_counts = spxs_predictions(
+            _, spxs_label_counts = spxs_label_assignment(
                 sample_img["spxs"],
                 sample_img["labels"],
                 sample_img["valid_pixels"],
@@ -66,8 +66,8 @@ class DatasetSuperpixelStream(HTCDatasetStream):
                 features = features.squeeze(dim=0).half()
 
                 yield {
-                    "features": features.refine_names("C", "H", "W"),
-                    "weak_labels": spx_weak_label.refine_names("N"),
+                    "features": features,
+                    "weak_labels": spx_weak_label,
                     "image_index": path_index,
                     "worker_index": worker_index,
                 }

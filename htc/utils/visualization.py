@@ -22,10 +22,10 @@ from PIL import Image
 from plotly.subplots import make_subplots
 from scipy import stats
 
-from htc.cpp import tensor_mapping
 from htc.evaluation.metrics.ECE import ECE
 from htc.evaluation.metrics.scores import dice_from_cm
 from htc.models.common.MetricAggregation import MetricAggregation
+from htc.models.common.torch_helpers import tensor_mapping
 from htc.models.data.DataSpecification import DataSpecification
 from htc.settings import settings
 from htc.settings_seg import settings_seg

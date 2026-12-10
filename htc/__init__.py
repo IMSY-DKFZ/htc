@@ -17,20 +17,10 @@ from htc_projects.atlas.settings_atlas import settings_atlas
 # A direct import (like guarded in TYPE_CHECKING below) would cost a lot of time since we have many dependencies and this would require loading all of them even if not needed
 # This way, the import cost is only payed when the functionality is actually needed
 _import_structure = {
-    "cpp": [
-        "hierarchical_bootstrapping",
-        "hierarchical_bootstrapping_labels",
-        "kfold_combinations",
-        "map_label_image",
-        "nunique",
-        "segmentation_mask",
-        "spxs_predictions",
-        "tensor_mapping",
-    ],
     "evaluation": [],  # Also make modules itself importable (import htc.evaluation and then running htc.evaluation should work)
     "evaluation.analyze_tfevents": ["read_tfevent_losses"],
     "evaluation.evaluate_images": ["calc_dice_metric", "calc_surface_dice", "calc_surface_distance", "evaluate_images"],
-    "evaluation.evaluate_superpixels": ["EvaluateSuperpixelImage"],
+    "evaluation.evaluate_superpixels": ["EvaluateSuperpixelImage", "spxs_label_assignment"],
     "evaluation.metrics.ECE": ["ECE"],
     "evaluation.metrics.scores": ["normalize_grouped_cm"],
     "fonts": [],
@@ -46,6 +36,7 @@ _import_structure = {
     "models.common.class_weights": ["calculate_class_weights"],
     "models.common.distance_correlation": ["distance_correlation", "distance_correlation_features"],
     "models.common.ForwardHookPromise": ["ForwardHookPromise"],
+    "models.common.hierarchical_bootstrapping": ["hierarchical_bootstrapping", "hierarchical_bootstrapping_labels"],
     "models.common.HierarchicalSampler": ["HierarchicalSampler"],
     "models.common.HTCDataset": ["HTCDataset"],
     "models.common.HTCDatasetStream": ["HTCDatasetStream"],
@@ -61,9 +52,11 @@ _import_structure = {
         "group_mean",
         "minmax_pos_neg_scaling",
         "move_batch_gpu",
+        "nunique",
         "pad_tensors",
         "smooth_one_hot",
         "str_to_dtype",
+        "tensor_mapping",
     ],
     "models.common.transforms": ["Normalization"],
     "models.common.utils": ["get_n_classes", "infer_swa_lr", "samples_equal"],
@@ -106,6 +99,7 @@ _import_structure = {
     "utils.DuplicateFilter": ["DuplicateFilter"],
     "utils.general": [
         "apply_recursive",
+        "automatic_numpy_conversion",
         "clear_directory",
         "merge_dicts_deep",
         "safe_copy",
@@ -120,7 +114,11 @@ _import_structure = {
         "sort_labels_cm",
         "utilization_table",
     ],
-    "utils.LabelMapping": ["LabelMapping"],
+    "utils.LabelMapping": [
+        "LabelMapping",
+        "label_mask_to_rgba",
+        "rgb_to_label_mask",
+    ],
     "utils.LDA": ["LDA"],
     "utils.MeasureTime": ["MeasureTime"],
     "utils.mitk.mitk_masks": ["nrrd_mask", "segmentation_to_nrrd"],
@@ -150,16 +148,6 @@ _import_structure = {
 }
 
 if TYPE_CHECKING:
-    from htc.cpp import (
-        hierarchical_bootstrapping,
-        hierarchical_bootstrapping_labels,
-        kfold_combinations,
-        map_label_image,
-        nunique,
-        segmentation_mask,
-        spxs_predictions,
-        tensor_mapping,
-    )
     from htc.evaluation.analyze_tfevents import read_tfevent_losses
     from htc.evaluation.evaluate_images import (
         calc_dice_metric,
@@ -167,7 +155,7 @@ if TYPE_CHECKING:
         calc_surface_distance,
         evaluate_images,
     )
-    from htc.evaluation.evaluate_superpixels import EvaluateSuperpixelImage
+    from htc.evaluation.evaluate_superpixels import EvaluateSuperpixelImage, spxs_label_assignment
     from htc.evaluation.metrics.ECE import ECE
     from htc.evaluation.metrics.scores import normalize_grouped_cm
     from htc.fonts.set_font import set_font
@@ -180,6 +168,10 @@ if TYPE_CHECKING:
     from htc.models.common.class_weights import calculate_class_weights
     from htc.models.common.distance_correlation import distance_correlation, distance_correlation_features
     from htc.models.common.ForwardHookPromise import ForwardHookPromise
+    from htc.models.common.hierarchical_bootstrapping import (
+        hierarchical_bootstrapping,
+        hierarchical_bootstrapping_labels,
+    )
     from htc.models.common.HierarchicalSampler import HierarchicalSampler
     from htc.models.common.HTCDataset import HTCDataset
     from htc.models.common.HTCDatasetStream import HTCDatasetStream
@@ -195,9 +187,11 @@ if TYPE_CHECKING:
         group_mean,
         minmax_pos_neg_scaling,
         move_batch_gpu,
+        nunique,
         pad_tensors,
         smooth_one_hot,
         str_to_dtype,
+        tensor_mapping,
     )
     from htc.models.common.utils import get_n_classes, infer_swa_lr, samples_equal
     from htc.models.data.DataSpecification import DataSpecification
@@ -237,6 +231,7 @@ if TYPE_CHECKING:
     from htc.utils.DuplicateFilter import DuplicateFilter
     from htc.utils.general import (
         apply_recursive,
+        automatic_numpy_conversion,
         clear_directory,
         merge_dicts_deep,
         safe_copy,
@@ -251,7 +246,7 @@ if TYPE_CHECKING:
         sort_labels_cm,
         utilization_table,
     )
-    from htc.utils.LabelMapping import LabelMapping
+    from htc.utils.LabelMapping import LabelMapping, label_mask_to_rgba, rgb_to_label_mask
     from htc.utils.LDA import LDA
     from htc.utils.MeasureTime import MeasureTime
     from htc.utils.mitk.mitk_masks import nrrd_mask, segmentation_to_nrrd

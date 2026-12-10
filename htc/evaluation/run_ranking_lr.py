@@ -16,11 +16,11 @@ from htc.utils.import_extra import requires_extra
 from htc.utils.parallel import p_map
 
 try:
-    from challenger_pydocker import ChallengeR
+    from htc.evaluation.ChallengeR import ChallengeR
 
     _missing_library = ""
 except ImportError:
-    _missing_library = "challenger_pydocker"
+    _missing_library = "docker"
 
 
 def run_table(run_dir: Path, table_name: str, metrics: list[str]) -> pd.DataFrame:

@@ -5,7 +5,7 @@ import pytest
 import torch
 from lightning import seed_everything
 
-from htc.cpp import hierarchical_bootstrapping, hierarchical_bootstrapping_labels
+from htc.models.common.hierarchical_bootstrapping import hierarchical_bootstrapping, hierarchical_bootstrapping_labels
 
 
 def test_hierarchical_bootstrapping() -> None:
@@ -34,12 +34,12 @@ def test_hierarchical_bootstrapping() -> None:
 
     for mapping in [mapping1, mapping2]:
         bootstraps = hierarchical_bootstrapping(mapping, n_subjects=10, n_images=10)
-        assert bootstraps.shape == (1000, 2 * 10 * 10), "(n_bootstraps, n_cams * n_subjects * n_images)"
+        assert bootstraps.shape == (5000, 2 * 10 * 10), "(n_bootstraps, n_cams * n_subjects * n_images)"
 
         _, counts = bootstraps.unique(return_counts=True)
-        assert counts[0] == 1000 * 100
-        assert counts[1:].float().mean() == 1000
-        assert 800 <= counts[1:].min() <= counts[1:].max() <= 1200
+        assert counts[0] == 5000 * 100
+        assert counts[1:].float().mean() == 5000
+        assert 4500 <= counts[1:].min() <= counts[1:].max() <= 5500
 
 
 def test_hierarchical_bootstrapping_labels() -> None:

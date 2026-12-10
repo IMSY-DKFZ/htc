@@ -42,14 +42,14 @@ class DatasetImageStream(DatasetImage, HTCDatasetStream):
 
             if "features" in sample:
                 if isinstance(sample["features"], torch.Tensor):
-                    sample["features"] = sample["features"].refine_names("H", "W", "C")
+                    sample["features"] = sample["features"]
                 else:
                     # HTCDatasetStream needs to know that features was already filled by a pointer
                     sample["features"] = "pointer"
             if "labels" in sample:
-                sample["labels"] = sample["labels"].refine_names("H", "W")
+                sample["labels"] = sample["labels"]
             if "valid_pixels" in sample:
-                sample["valid_pixels"] = sample["valid_pixels"].refine_names("H", "W")
+                sample["valid_pixels"] = sample["valid_pixels"]
             sample["worker_index"] = worker_index
             sample["image_index"] = path_index
 

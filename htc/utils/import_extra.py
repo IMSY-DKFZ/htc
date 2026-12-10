@@ -12,11 +12,11 @@ def requires_extra(missing_library: str) -> Callable:
     The general pattern is to import the library at the top in a try block:
     ```python
     try:
-        from challenger_pydocker import ChallengeR
+        from htc.evaluation.ChallengeR import ChallengeR
 
         _missing_library = ""
     except ImportError:
-        _missing_library = "challenger_pydocker"
+        _missing_library = "docker"
 
 
     @requires_extra(_missing_library)
@@ -42,7 +42,7 @@ def requires_extra(missing_library: str) -> Callable:
                 raise ImportError(
                     f"{missing_library} library is missing. You can fix this by installing the extra dependencies"
                     " (`imsy-htc[extra]`) as described in the README or by installing additional dependencies as described"
-                    " in the documentation of the class/function you want to use or by installing the requirements of the project where the class/function you want to use is located (e.g., dependencies/requirements-organ-clamping.txt)."
+                    " in the documentation of the class/function you want to use or by installing the requirements of the project where the class/function you want to use is located."
                 )
             return function(*args, **kwargs)
 

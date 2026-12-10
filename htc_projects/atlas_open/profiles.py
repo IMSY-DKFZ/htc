@@ -11,7 +11,6 @@ import pandas as pd
 import seaborn as sns
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
-from htc.cpp import map_label_image
 from htc.fonts.set_font import set_font
 from htc.settings import settings
 from htc.tivita.colorscale import tivita_colorscale
@@ -20,7 +19,7 @@ from htc.tivita.DatasetSettings import DatasetSettings
 from htc.tivita.hsi import tivita_wavelengths
 from htc.utils.helper_functions import sort_labels
 from htc.utils.import_extra import requires_extra
-from htc.utils.LabelMapping import LabelMapping
+from htc.utils.LabelMapping import LabelMapping, label_mask_to_rgba
 from htc.utils.parallel import p_map
 from htc_projects.atlas.settings_atlas import settings_atlas
 
@@ -142,7 +141,7 @@ def create_profile_page(path: DataPath, annotation_name: str, label_name: str) -
         zero_is_invalid=True,
         label_colors={"background": "#ffffff00", "label": label_color},
     )
-    mask = map_label_image(label_mask.astype(np.int64), mapping_seg)
+    mask = label_mask_to_rgba(label_mask.astype(np.int64), mapping_seg)
     ax.imshow(mask, alpha=0.5, interpolation="none")
     ax.set_title("RGB")
 

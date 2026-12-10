@@ -4,12 +4,16 @@ on: [push, pull_request]
 
 jobs:
   tests:
-    name: Build and test on ${{ matrix.os }}
+    name: Build and test on ${{ matrix.os }} (Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.14"]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/checkout@v6

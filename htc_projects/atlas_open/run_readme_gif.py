@@ -9,10 +9,9 @@ import numpy as np
 from PIL import Image
 from rich.progress import track
 
-from htc.cpp import map_label_image
 from htc.settings import settings
 from htc.tivita.DataPath import DataPath
-from htc.utils.LabelMapping import LabelMapping
+from htc.utils.LabelMapping import LabelMapping, label_mask_to_rgba
 from htc_projects.atlas.settings_atlas import settings_atlas
 
 if __name__ == "__main__":
@@ -31,7 +30,7 @@ if __name__ == "__main__":
         zero_is_invalid=True,
         label_colors={"background": "#ffffff00", "label": label_color},
     )
-    mask = map_label_image(label_mask.astype(np.int64), mapping_seg)
+    mask = label_mask_to_rgba(label_mask.astype(np.int64), mapping_seg)
 
     fig, ax = plt.subplots(1, 1, figsize=(4, 4), constrained_layout=True)
     ax.imshow(path.read_rgb_reconstructed())

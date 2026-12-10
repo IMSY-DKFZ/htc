@@ -31,8 +31,8 @@ def LDA(data: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, np.ndarray, n
     array([1., 0.])
     >>> coeff[:, 0]  # First eigenvector
     array([ 0.24558339, -0.96937547])
-    >>> proj[0, 0].item()  # Projection of the first data point
-    -1.6931675538135342
+    >>> round(proj[0, 0].item(), 8)  # Projection of the first data point
+    -1.69316755
     >>> np.matmul(
     ...     [[1, 2], [1.5, 1.5]], coeff[:, 0]
     ... )  # The eigenvectors are stored in the columns of coeff (here only the first column is meaningful)
@@ -80,5 +80,7 @@ def LDA(data: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, np.ndarray, n
     idx = eigenvalues.argsort()[::-1]
     eigenvalues = eigenvalues[idx]
     eigenvectors = eigenvectors[:, idx]
+    # convert eigenvectors to real numbers
+    eigenvectors = np.real(eigenvectors)
 
     return eigenvectors, np.matmul(data, eigenvectors), eigenvalues

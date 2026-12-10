@@ -17,11 +17,11 @@ from htc.utils.parallel import p_map
 from htc.utils.sqldf import sqldf
 
 try:
-    from challenger_pydocker import ChallengeR
+    from htc.evaluation.ChallengeR import ChallengeR
 
     _missing_library = ""
 except ImportError:
-    _missing_library = "challenger_pydocker"
+    _missing_library = "docker"
 
 
 def get_algorithm(run_dir: Path, parameter: str | None) -> str:

@@ -8,10 +8,9 @@ from pathlib import Path
 import pandas as pd
 import torch
 
-from htc.cpp import nunique
 from htc.evaluation.evaluate_images import evaluate_images
 from htc.models.common.MetricAggregation import MetricAggregation
-from htc.models.common.torch_helpers import copy_sample
+from htc.models.common.torch_helpers import copy_sample, nunique
 from htc.models.common.transforms import HTCTransformation
 from htc.tivita.DataPath import DataPath
 from htc.utils.LabelMapping import LabelMapping

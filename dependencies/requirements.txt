@@ -7,7 +7,7 @@ pyarrow
 matplotlib
 seaborn
 plotly
-kaleido<1  # v1 is broken at the moment: https://github.com/plotly/Kaleido/issues/386
+kaleido
 jupyterlab
 tensorboard
 lightning!=2.6.2,!=2.6.3
@@ -24,3 +24,4 @@ appdirs
 blosc
 torch
 lazy-imports
+docker

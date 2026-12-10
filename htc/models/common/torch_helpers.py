@@ -4,9 +4,12 @@
 import math
 import types
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+from htc.utils.general import automatic_numpy_conversion
 
 
 def pad_tensors(
@@ -340,6 +343,79 @@ def str_to_dtype(dtype: str | torch.dtype) -> torch.dtype:
         return torch.float32
     else:
         raise ValueError(f"Invalid dtype {dtype}")
+
+
+@automatic_numpy_conversion
+def tensor_mapping(tensor: torch.Tensor | np.ndarray, mapping: dict[int, int]) -> torch.Tensor | np.ndarray:
+    """
+    Replaces values of a tensor with values provided in the mapping.
+
+    >>> tensor = torch.tensor([1, 2], dtype=torch.int64)
+    >>> mapping = {1: 10}
+    >>> tensor_mapping(tensor, mapping)
+    tensor([10,  2])
+    >>> tensor
+    tensor([10,  2])
+
+    Args:
+        tensor: The input tensor.
+        mapping: The remapping dictionary. Values of the tensor which are not part of the mapping remain unchanged.
+
+    Returns: Same as the input tensor with the remapping applied in-place.
+    """
+    assert len(mapping) > 0, "Empty mapping"
+    assert all(type(k) == type(v) for k, v in mapping.items()), (
+        "All keys and values of the mapping must have the same type"
+    )
+
+    if tensor.ndim == 0:
+        # Map scalar values directly (in-place)
+        tensor.fill_(mapping.get(tensor.item(), tensor.item()))
+        return tensor
+
+    first_value = next(iter(mapping.values()))
+    if isinstance(first_value, int):
+        assert not tensor.is_floating_point(), f"The tensor must have an integer type ({tensor.dtype = })"
+    elif isinstance(first_value, float):
+        assert tensor.is_floating_point(), f"The tensor must have an floating type ({tensor.dtype = })"
+    else:
+        raise ValueError(f"Invalid type: {type(first_value)}")
+
+    # Find the position of each tensor value in the sorted keys and replace the value if it matches the key
+    keys, order = torch.tensor(list(mapping.keys()), dtype=tensor.dtype, device=tensor.device).sort()
+    values = torch.tensor(list(mapping.values()), dtype=tensor.dtype, device=tensor.device)[order]
+    idx = torch.bucketize(tensor, keys).clamp_(max=len(keys) - 1)
+
+    return tensor.copy_(torch.where(keys[idx] == tensor, values[idx], tensor))
+
+
+@automatic_numpy_conversion
+def nunique(inp: torch.Tensor | np.ndarray, dim: int = None) -> torch.Tensor | np.ndarray:
+    """
+    Counts the unique elements along dimension dim.
+
+    >>> tensor = torch.tensor([[1, 2], [1, 3]])
+    >>> nunique(tensor, dim=0)
+    tensor([1, 2])
+    >>> nunique(tensor, dim=1)
+    tensor([2, 2])
+
+    Args:
+        inp: The input tensor.
+        dim: The dimension along which the number of different elements should be counted. If None, The number of unique elements are calculated based on the flattened input.
+
+    Returns: The output tensor with the counts (always of type torch.int64).
+    """
+    if dim is None:
+        inp = inp.flatten()
+        dim = 0
+
+    assert 0 <= dim <= len(inp.shape) - 1, f"dim {dim} is out of range for the input tensor of shape {inp.shape}"
+    assert inp.nelement() > 0, "Tensor is empty"
+
+    # After sorting, every new unique value starts where the value differs from its predecessor
+    values = inp.movedim(dim, -1).sort(dim=-1).values
+    return (values[..., 1:] != values[..., :-1]).sum(dim=-1) + 1
 
 
 class FlexibleIdentity(nn.Identity):

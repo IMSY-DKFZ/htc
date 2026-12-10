@@ -3,11 +3,13 @@
 
 from types import MappingProxyType
 
+import numpy as np
 import torch
+import torch.nn.functional as F
 from PIL import Image
 
-from htc.cpp import colorchecker_automask, colorchecker_automask_search_area
 from htc.tivita.DataPath import DataPath
+from htc.utils.general import automatic_numpy_conversion
 from htc.utils.import_extra import requires_extra
 from htc.utils.LabelMapping import LabelMapping
 
@@ -19,6 +21,182 @@ try:
     _missing_library = ""
 except ImportError:
     _missing_library = "deskew and skimage"
+
+
+_DELTA_MAX = 2
+"""
+Maximal deviation (in pixels) from the given square distances which is considered during the automatic chip search
+"""
+
+
+def _colorchecker_search_space(
+    img_height: int,
+    img_width: int,
+    cc_board: str,
+    square_size_expanded: int,
+    square_dist_vertical: int,
+    square_dist_horizontal: int,
+) -> tuple[list[tuple[int, int, int]], int, int]:
+    """
+    Computes the search space for the automatic colorchecker detection.
+
+    Returns: Tuple with a list of board parts which are searched independently (each part as (offset_left_min, offset_left_max, offset_top_max), inclusive bounds) and the number of chip rows and columns per part.
+    """
+    if cc_board == "cc_passport":
+        # The passport colorchecker contains one part on the left and one part on the right image side which are optimized separately
+        offset_top_max = img_height - 6 * square_size_expanded - 5 * (square_dist_vertical + _DELTA_MAX)
+        parts = [
+            (start, stop - 4 * square_size_expanded - 3 * (square_dist_horizontal + _DELTA_MAX), offset_top_max)
+            for start, stop in [(0, img_width // 2), (img_width // 2, img_width)]
+        ]
+        n_rows, n_cols = 6, 4
+    else:
+        # The offsets iterate over the complete image dimensions minus the colorchecker mask region
+        parts = [
+            (
+                0,
+                img_width - 6 * square_size_expanded - 5 * (square_dist_horizontal + _DELTA_MAX),
+                img_height - 4 * square_size_expanded - 3 * (square_dist_vertical + _DELTA_MAX),
+            )
+        ]
+        n_rows, n_cols = 4, 6
+
+    for offset_left_min, offset_left_max, offset_top_max in parts:
+        assert offset_left_min < offset_left_max and 0 < offset_top_max, (
+            "The image is too small for the given colorchecker parameters"
+        )
+
+    return parts, n_rows, n_cols
+
+
+@automatic_numpy_conversion
+def colorchecker_automask(
+    rot_image: torch.Tensor,
+    cc_board: str,
+    square_size: int,
+    safety_margin: int,
+    square_dist_vertical: int,
+    square_dist_horizontal: int,
+) -> dict[str, dict[str, int]]:
+    """
+    Automatically detect colorchecker chips. See the ColorcheckerReader class for usage of this function.
+
+    All possible chip grids (combinations of the board offset and small deviations of the square distances) are evaluated and the grid where the sum of the chip variances is minimal is selected (the variance of a chip is the maximum across channels to emphasize consistency across the worst channel).
+
+    Args:
+        rot_image: The (rotated) image of shape (height, width, channels).
+        cc_board: The colorchecker board type (cc_passport or cc_classic).
+        square_size: Size of a chip mask.
+        safety_margin: Margin which is added around each chip during the search.
+        square_dist_vertical: Vertical distance between chips (without the safety margin).
+        square_dist_horizontal: Horizontal distance between chips (without the safety margin).
+
+    Returns: Mask parameters per board part (mask_0 and for the passport board also mask_1).
+    """
+    assert rot_image.ndim == 3, "The image must be three-dimensional"
+    assert rot_image.dtype == torch.float32, "The image must be of type torch.float32"
+
+    square_size_expanded = square_size + safety_margin
+    parts, n_rows, n_cols = _colorchecker_search_space(
+        rot_image.size(0),
+        rot_image.size(1),
+        cc_board,
+        square_size_expanded,
+        square_dist_vertical,
+        square_dist_horizontal,
+    )
+
+    # Variance of every possible chip position (max over channels). The means of all windows are computed via an integral image
+    x = rot_image.to(torch.float64)
+    means = []
+    for v in (x, x * x):
+        integral = F.pad(v.cumsum(dim=0).cumsum(dim=1), (0, 0, 1, 0, 1, 0))
+        s = square_size_expanded
+        window_sums = integral[s:, s:] - integral[:-s, s:] - integral[s:, :-s] + integral[:-s, :-s]
+        means.append(window_sums / (s * s))
+    variance = (means[1] - means[0].pow(2)).max(dim=2).values.to(torch.float32)
+
+    deltas = range(-_DELTA_MAX, _DELTA_MAX + 1)
+    masks = {}
+    for i, (offset_left_min, offset_left_max, offset_top_max) in enumerate(parts):
+        n_left = offset_left_max - offset_left_min + 1
+        n_top = offset_top_max + 1
+
+        # scores[delta_h, delta_v, offset_left, offset_top] = sum of the chip variances
+        # For fixed deltas, each chip corresponds to a shifted window of the variance image
+        scores = torch.zeros(len(deltas), len(deltas), n_top, n_left)
+        for a, delta_h in enumerate(deltas):
+            for b, delta_v in enumerate(deltas):
+                for row in range(n_rows):
+                    for col in range(n_cols):
+                        top = row * (square_size_expanded + square_dist_vertical + delta_v)
+                        left = offset_left_min + col * (square_size_expanded + square_dist_horizontal + delta_h)
+                        scores[a, b] += variance[top : top + n_top, left : left + n_left]
+
+        # The first minimum in the order (delta_h, delta_v, offset_left, offset_top)
+        scores = scores.transpose(2, 3)
+        a, b, offset_left, offset_top = np.unravel_index(scores.flatten().argmin().item(), scores.shape)
+        masks[f"mask_{i}"] = {
+            "offset_left": offset_left_min + int(offset_left) + safety_margin // 2,
+            "offset_top": int(offset_top) + safety_margin // 2,
+            "square_size": square_size,
+            "square_dist_horizontal": square_dist_horizontal + safety_margin + deltas[a],
+            "square_dist_vertical": square_dist_vertical + safety_margin + deltas[b],
+        }
+
+    return masks
+
+
+@automatic_numpy_conversion
+def colorchecker_automask_search_area(
+    rot_image: torch.Tensor,
+    cc_board: str,
+    square_size: int,
+    safety_margin: int,
+    square_dist_vertical: int,
+    square_dist_horizontal: int,
+) -> torch.Tensor:
+    """
+    Visualize the search area of the automatic colorchecker detection algorithm. See the ColorcheckerReader class for usage of this function.
+
+    Args:
+        rot_image: The (rotated) image of shape (height, width, channels).
+        cc_board: The colorchecker board type (cc_passport or cc_classic).
+        square_size: Size of a chip mask.
+        safety_margin: Margin which is added around each chip during the search.
+        square_dist_vertical: Vertical distance between chips (without the safety margin).
+        square_dist_horizontal: Horizontal distance between chips (without the safety margin).
+
+    Returns: Count map (height, width) denoting the number of times each pixel was considered as the origin (top left corner) of a chip.
+    """
+    assert rot_image.ndim == 3, "The image must be three-dimensional"
+    assert rot_image.dtype == torch.float32, "The image must be of type torch.float32"
+
+    img_height, img_width = rot_image.shape[:2]
+    square_size_expanded = square_size + safety_margin
+    parts, n_rows, n_cols = _colorchecker_search_space(
+        img_height, img_width, cc_board, square_size_expanded, square_dist_vertical, square_dist_horizontal
+    )
+
+    diff = torch.zeros(img_height + 1, img_width + 1, dtype=torch.int32)
+    deltas = torch.arange(-_DELTA_MAX, _DELTA_MAX + 1)
+    n_deltas = len(deltas)
+    rows = torch.arange(n_rows).repeat_interleave(n_cols)[None, None, :]
+    cols = torch.arange(n_cols).repeat(n_rows)[None, None, :]
+    delta_h, delta_v = deltas[:, None, None], deltas[None, :, None]
+    tops = (rows * (square_size_expanded + square_dist_vertical + delta_v)).expand(n_deltas, n_deltas, -1).flatten()
+    lefts = (cols * (square_size_expanded + square_dist_horizontal + delta_h)).expand(n_deltas, n_deltas, -1).flatten()
+    ones = torch.ones_like(tops, dtype=torch.int32)
+
+    for offset_left_min, offset_left_max, offset_top_max in parts:
+        top, bottom = tops, tops + offset_top_max + 1
+        left, right = lefts + offset_left_min, lefts + offset_left_max + 1
+        diff.index_put_((top, left), ones, accumulate=True)
+        diff.index_put_((top, right), -ones, accumulate=True)
+        diff.index_put_((bottom, left), -ones, accumulate=True)
+        diff.index_put_((bottom, right), ones, accumulate=True)
+
+    return diff.cumsum(dim=0).cumsum(dim=1)[:img_height, :img_width].to(torch.int32)
 
 
 class ColorcheckerReader:

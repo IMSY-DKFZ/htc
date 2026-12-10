@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from torchmetrics.functional import confusion_matrix
 
-from htc.cpp import automatic_numpy_conversion
+from htc.utils.general import automatic_numpy_conversion
 
 
 def dice_from_cm(cm: np.ndarray) -> float:

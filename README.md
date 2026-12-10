@@ -36,13 +36,13 @@ If you use the `htc` framework, please consider citing the [corresponding papers
 
 ```bibtex
 @software{sellner_htc_2023,
-  author    = {Sellner, Jan and Seidlitz, Silvia},
+  author    = {Sellner, Jan and Seidlitz, Silvia and KlÜtz, Vera and Gutzmann, Maximilian and Bender, Christoph},
   publisher = {Zenodo},
   url       = {https://github.com/IMSY-DKFZ/htc},
-  date      = {2026-03-22},
+  date      = {2026-12-10},
   doi       = {10.5281/zenodo.6577614},
   title     = {Hyperspectral Tissue Classification},
-  version   = {v0.1.0},
+  version   = {v0.1.1},
 }
 ```
 
@@ -58,18 +58,18 @@ This package can be installed via pip:
 pip install imsy-htc
 ```
 
-This installs all the required dependencies defined in [`requirements.txt`](./dependencies/requirements.txt). The requirements include the default [PyTorch](https://pytorch.org/) version for your system. In case you have special requirements on the PyTorch version (e.g. CUDA version), you need to manually install and build the `imsy-htc` package (see below).
+This installs all the required dependencies defined in [`requirements.txt`](./dependencies/requirements.txt). The requirements include the default [PyTorch](https://pytorch.org/) version for your system. In case you have special requirements on the PyTorch version (e.g. CUDA version), install your desired PyTorch version first and then the `imsy-htc` package (see below).
 
 The installation uses the latest versions of the dependencies to not break your existing environment. However, it can happen that a future update of a dependency breaks the installation or introduces incompatibilities. Unfortunately, we cannot guarantee that we will always make a new release which fixes the dependency problems. For this case, we provide a Docker image (see below) where you can work with the last working set of dependencies. This hopefully retains the functionality of this package even in the (far) future.
 
-> &#x26a0;&#xfe0f; This framework was developed and tested using the Ubuntu 24.04+ Linux distribution. Despite we do provide wheels for Windows and macOS as well, they are not tested.
+> &#x26a0;&#xfe0f; This framework was developed and tested using the Ubuntu 24.04+ Linux distribution. The `imsy-htc` package should also work on Windows and macOS but this is not tested.
 
 > &#x26a0;&#xfe0f; Network training and inference was conducted using an RTX 4090 GPU with 24 GiB of memory. It should also work with GPUs which have less memory but you may have to adjust some settings (e.g. the batch size).
 
 <details close>
 <summary>PyTorch Compatibility and Custom Pytorch Versions</summary>
 
-Our wheels are bound to the PyTorch ABI used during building of the wheel. This usually matches to most recent PyTorch version so if you keep both packages (`imsy-htc` and `torch`) up-to-date, everything should work. In the following table, we list the PyTorch versions which are compatible with the respective `imsy-htc` version.
+Older versions of `imsy-htc` contained a compiled C++ extension which was bound to the PyTorch ABI used during building of the wheel. If you need to use one of these versions, please use the matching PyTorch version:
 
 | `imsy-htc` | `torch` |
 | ---------- | ------- |
@@ -91,25 +91,6 @@ Our wheels are bound to the PyTorch ABI used during building of the wheel. This 
 | 0.0.23     | 2.9     |
 | 0.1.0      | 2.10    |
 
-However, we do not make explicit version constraints in the dependencies of the `imsy-htc` package because a future version of PyTorch may still work and we don't want to break the installation if it is not necessary.
-
-If something does not work due to a version mismatch or if you have a custom torch version, you usually get an error like
-
-```text
-ImportError: /usr/local/lib/python3.12/site-packages/htc/_cpp.cpython-312-x86_64-linux-gnu.so: undefined symbol: _ZNK3c105Error4whatEv
-```
-
-which indicates a link error between our binary and your PyTorch version. In this case, you need to build the `imsy-htc` package yourself. You can either install the developer version (see below) or you can use the provided source distribution to build `imsy-htc` while installing:
-
-```bash
-# Install the PyTorch version which you want
-pip install torch
-# Install and build our htc package against your previously installed torch package
-pip install --no-build-isolation --no-binary "torch,htc" imsy-htc
-```
-
-> &#x26a0;&#xfe0f; Building the `imsy-htc` package manually requires that an up-to-date C++ compiler is available on your system, e.g., `g++ --version` should work on Linux.
-
 </details>
 
 <details close>
@@ -118,17 +99,12 @@ pip install --no-build-isolation --no-binary "torch,htc" imsy-htc
 Some requirements are considered optional (e.g. if they are only needed by certain scripts) and you will get an error message if they are needed but unavailable. You can install them via
 
 ```bash
-pip install --extra-index-url https://read_package:CnzBrgDfKMWS4cxf-r31@git.dkfz.de/api/v4/projects/15/packages/pypi/simple imsy-htc[extra]
+pip install imsy-htc[extra]
 ```
 
-or by adding the following lines to your `requirements.txt`
+This installs the optional dependencies defined in [`requirements-extra.txt`](./dependencies/requirements-extra.txt).
 
-```
---extra-index-url https://read_package:CnzBrgDfKMWS4cxf-r31@git.dkfz.de/api/v4/projects/15/packages/pypi/simple
-imsy-htc[extra]
-```
-
-This installs the optional dependencies defined in [`requirements-extra.txt`](./dependencies/requirements-extra.txt), including for example our Python wrapper for the [challengeR toolkit](https://github.com/wiesenfa/challengeR).
+The optional dependencies include packages for our Python wrapper ([`ChallengeR`](./htc/evaluation/ChallengeR.py)) around the [challengeR toolkit](https://github.com/wiesenfa/challengeR). The wrapper also requires a working [Docker installation](https://docs.docker.com/get-docker/).
 
 </details>
 
@@ -173,7 +149,7 @@ conda activate htc
 
 # Install the htc package and its requirements
 pip install -r dependencies/requirements-dev.txt
-pip install --no-build-isolation -e .
+pip install -e .
 ```
 
 Before committing any files, please run the static code checks locally:

@@ -7,8 +7,14 @@ authors:
     family-names: Sellner
   - given-names: Silvia
     family-names: Seidlitz
+  - given-names: Vera
+    family-names: Klütz
+  - given-names: Maximilian
+    family-names: Gutzmann
+  - given-names: Christoph
+    family-names: Bender
 doi: 10.5281/zenodo.6577614
 repository-code: "https://github.com/IMSY-DKFZ/htc"
 license: MIT
-version: v0.1.0
-date-released: "2026-03-22"
+version: v0.1.1
+date-released: "2026-12-10"

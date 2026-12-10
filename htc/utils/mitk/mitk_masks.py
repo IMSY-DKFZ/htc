@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.colors import to_hex, to_rgb
 
-from htc.cpp import nunique
+from htc.models.common.torch_helpers import nunique
 from htc.utils.import_extra import requires_extra
 from htc.utils.LabelMapping import LabelMapping
 

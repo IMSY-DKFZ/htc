@@ -9,14 +9,13 @@ import numpy as np
 import torch
 from matplotlib.colors import LinearSegmentedColormap
 
-from htc.cpp import map_label_image
 from htc.models.image.DatasetImage import DatasetImage
 from htc.settings import settings
 from htc.settings_seg import settings_seg
 from htc.tivita.DataPath import DataPath
 from htc.utils.Config import Config
 from htc.utils.helper_functions import sort_labels
-from htc.utils.LabelMapping import LabelMapping
+from htc.utils.LabelMapping import LabelMapping, label_mask_to_rgba
 
 
 class LocationMap:
@@ -99,7 +98,7 @@ class LocationMap:
 
             sample = self.dataset[self.overlaps[label_index]]
             sample = self._single_dim_sample(sample)
-            seg = map_label_image(sample["labels"], current_label_mapping)
+            seg = label_mask_to_rgba(sample["labels"], current_label_mapping)
             axes[row, col_shift + 1].imshow(seg.numpy(), cmap=cmap)
             axes[row, col_shift + 1].axis("off")
             y_shift = 0.71 if label_name != "kidney_with_Gerotas_fascia" else 0.51

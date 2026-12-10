@@ -25,6 +25,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "cmd_args", nargs=argparse.REMAINDER, help="Command and arguments which will be run in the Docker container"
     )
+
+    parser.add_argument(
+        "--no-color",
+        default=False,
+        action="store_true",
+        help="Disable colored output in the Docker container.",
+    )
+
     args = parser.parse_args()
 
     # Read the .env file from the repository root (if available)
@@ -48,6 +56,9 @@ if __name__ == "__main__":
         # But this behavior can be changed by the user
         volumes.append("$PATH_HTC_DOCKER_RESULTS:/home/results")
         envs.append("PATH_HTC_DOCKER_RESULTS=/home/results")
+
+    if args.no_color:
+        envs.append("NO_COLOR=1")
 
     # Mount volumes and set environment variables for all available datasets/result directories
     symlinks = []
@@ -81,7 +92,7 @@ if __name__ == "__main__":
 
     # Override file for environment settings
     override_file = file_dir / "dependencies" / "docker-compose.override.yml"
-    if len(volumes) > 0:
+    if len(volumes) > 0 or len(envs) > 0:
         volumes = "\n      - ".join(volumes)
         envs = "\n      - ".join(envs)
 
@@ -153,8 +164,11 @@ services:
     else:
         if override_service_file.exists():
             override_service_file.unlink()
+    if args.no_color:
+        compose_cmd = ["docker", "compose", "--ansi", "never", *compose_file_cmd]
+    else:
+        compose_cmd = ["docker", "compose", *compose_file_cmd]
 
-    compose_cmd = ["docker", "compose", *compose_file_cmd]
     if args.image_name is not None:
         subprocess.run([*compose_cmd, "run", "--rm", "custom_image_name", *args.cmd_args], cwd=file_dir, check=True)
     else:

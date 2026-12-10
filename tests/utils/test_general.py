@@ -4,7 +4,11 @@
 import hashlib
 from pathlib import Path
 
-from htc.utils.general import safe_copy, sha256_file
+import numpy as np
+import torch
+
+from htc.models.common.torch_helpers import tensor_mapping
+from htc.utils.general import automatic_numpy_conversion, safe_copy, sha256_file
 
 
 def test_sha256_file(tmp_path: Path) -> None:
@@ -48,3 +52,43 @@ def test_save_copy(tmp_path: Path) -> None:
     assert sha256_file(tmp_file3) == sha256_file(new_dir / "subfolder2" / "file3.txt")
     empty_dir_copied = new_dir / "empty_dir"
     assert empty_dir_copied.exists()
+
+
+def test_automatic_numpy_conversion() -> None:
+    arr_np = np.array([1, 2, 3])
+    mapping = {1: 10}
+    arr_mapped_np = tensor_mapping(arr_np, mapping)
+
+    assert type(arr_mapped_np) == np.ndarray
+    assert np.all(arr_mapped_np == np.array([10, 2, 3]))
+
+    arr_torch = torch.from_numpy(arr_np)
+    arr_mapped_torch = tensor_mapping(arr_torch, mapping=mapping)
+    arr_mapped_torch2 = tensor_mapping(tensor=arr_torch, mapping=mapping)
+    assert torch.all(arr_mapped_torch == arr_mapped_torch2)
+
+    assert type(arr_mapped_torch) == torch.Tensor
+    assert torch.all(arr_mapped_torch == torch.Tensor([10, 2, 3]))
+
+
+def test_automatic_numpy_conversion_nested() -> None:
+    @automatic_numpy_conversion
+    def nested(x: torch.Tensor) -> tuple:
+        return x + 1, [x * 2, {"sum": x.sum(), "meta": {"n": len(x), "name": "x"}}]
+
+    res_np = nested(np.array([1, 2]))
+    assert type(res_np[0]) == np.ndarray and np.all(res_np[0] == np.array([2, 3]))
+    assert type(res_np[1][0]) == np.ndarray and np.all(res_np[1][0] == np.array([2, 4]))
+    assert type(res_np[1][1]["sum"]) == np.ndarray and res_np[1][1]["sum"] == 3
+    assert res_np[1][1]["meta"] == {"n": 2, "name": "x"}
+
+    res_torch = nested(torch.tensor([1, 2]))
+    assert type(res_torch[0]) == torch.Tensor
+    assert type(res_torch[1][1]["sum"]) == torch.Tensor
+
+    # Non-tensor return values are passed through
+    @automatic_numpy_conversion
+    def to_int(x: torch.Tensor) -> int:
+        return int(x.sum())
+
+    assert to_int(np.array([1, 2])) == 3

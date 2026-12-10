@@ -102,7 +102,7 @@ class TestDatasetPatchStream:
         for i in range(len(samples)):
             assert samples[i]["valid_pixels"].sum() == 1
 
-            values = samples[i]["features"].rename(None).unique()
+            values = samples[i]["features"].unique()
             assert len(values) == 1
             values = values.item()
             assert values in possible_values

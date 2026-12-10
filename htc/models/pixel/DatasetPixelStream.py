@@ -76,15 +76,16 @@ class DatasetPixelStream(HTCDatasetStream):
 
             for split in index_split:
                 sample = {
-                    "features": features[split, :].refine_names("B", "C"),
-                    "worker_index": worker_index_tensor.refine_names("B"),
-                    "image_index": image_name_tensor.refine_names("B"),
+                    "features": features[split, :],
+                    "worker_index": worker_index_tensor,
+                    "image_index": image_name_tensor,
+                    "is_pixel": True,
                 }
 
                 if not self.config["input/no_labels"]:
-                    sample["labels"] = labels[split].refine_names("B")
+                    sample["labels"] = labels[split]
                     if self.config["input/all_pixels"]:
-                        sample["valid_pixels"] = valid_pixels[split].refine_names("B")
+                        sample["valid_pixels"] = valid_pixels[split]
 
                 batches_per_image += 1
                 yield sample

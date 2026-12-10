@@ -9,9 +9,8 @@ import torch
 from torch.utils.data import DataLoader
 from torch.utils.data.dataset import IterableDataset
 
-from htc.cpp import nunique
 from htc.models.common.HTCDataset import HTCDataset
-from htc.models.common.torch_helpers import cpu_only_tensor
+from htc.models.common.torch_helpers import cpu_only_tensor, nunique
 from htc.models.common.utils import adjust_epoch_size
 from htc.utils.Config import Config
 

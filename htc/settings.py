@@ -174,8 +174,6 @@ class Settings:
         self.log_once = logging.getLogger("htc.no_duplicates")
         self.log_once.addFilter(DuplicateFilter())
 
-        logging.getLogger("challenger-pydocker").setLevel(logging.INFO)
-
         if self.should_add_network_alternatives:
             # This info message is not relevant for testing
             self.log_once.addFilter(

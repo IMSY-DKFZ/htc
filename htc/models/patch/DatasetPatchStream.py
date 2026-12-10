@@ -112,9 +112,9 @@ class DatasetPatchStream(HTCDatasetStream):
                 ]
 
                 sample = {
-                    "features": features.refine_names("H", "W", "C"),
-                    "labels": labels.refine_names("H", "W"),
-                    "valid_pixels": valid_pixels.refine_names("H", "W"),
+                    "features": features,
+                    "labels": labels,
+                    "valid_pixels": valid_pixels,
                     "image_index": path_index,
                     "worker_index": worker_index,
                 }

@@ -1,3 +1,6 @@
+default_language_version: # FIX; see https://shakenfist.com/components/development/audits/pre-commit-node-version
+  node: lts
+
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.15.7
@@ -5,11 +8,6 @@ repos:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
-  - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: v22.1.1
-    hooks:
-      - id: clang-format
-        types_or: [c++, c, cuda]
   # Avoid potential problems with py.test if __init__.py files are missing
   - repo: https://github.com/lk16/detect-missing-init
     rev: v0.1.6

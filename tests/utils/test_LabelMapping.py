@@ -14,7 +14,7 @@ from htc.settings_seg import settings_seg
 from htc.tivita.DataPath import DataPath
 from htc.utils.AdvancedJSONEncoder import AdvancedJSONEncoder
 from htc.utils.Config import Config
-from htc.utils.LabelMapping import LabelMapping
+from htc.utils.LabelMapping import LabelMapping, label_mask_to_rgba, rgb_to_label_mask
 from htc_projects.camera.settings_camera import settings_camera
 
 
@@ -56,6 +56,12 @@ class TestLabelMapping:
         assert torch.all(tensor[0, ...] == 0)
         assert torch.all(tensor[1, ...] == 1)
         assert m2.label_names() == ["a", "b"] and m2.label_indices() == [10, 20]
+
+        arr = np.array([[10, 20], [20, 10]], dtype=np.int64)
+        arr_mapped = m.map_tensor(arr, m2)
+        assert type(arr_mapped) == np.ndarray
+        assert np.all(arr_mapped == np.array([[0, 1], [1, 0]]))
+        assert np.all(arr == arr_mapped), "The mapping should happen in-place"
 
         m3 = LabelMapping({"a": 10, "b": 20})
         assert len(m3) == 2
@@ -233,3 +239,44 @@ class TestLabelMapping:
         assert m.last_valid_label_index == 1
         assert m.mapping_index_name == {0: "x", 1: "b", 10: "invalid", 2: "invalid2"}
         assert m.mapping_name_index == {"x": 0, "a_second_name": 0, "b": 1, "invalid": 10, "invalid2": 2}
+
+
+def test_rgb_to_label_mask() -> None:
+    rgb_image = torch.tensor([[[255, 0, 0], [0, 0, 255]], [[0, 0, 255], [0, 255, 0]]], dtype=torch.uint8)
+    color_to_label = {(255, 0, 0): 1, (0, 0, 255): 2, (0, 255, 0): 0}
+    label_mask_ref = torch.tensor([[1, 2], [2, 0]], dtype=torch.uint8)
+
+    label_mask = rgb_to_label_mask(rgb_image, color_to_label)
+    assert type(label_mask) == torch.Tensor
+    assert label_mask.dtype == torch.uint8
+    assert torch.all(label_mask == label_mask_ref)
+
+    label_mask_np = rgb_to_label_mask(rgb_image.numpy(), color_to_label)
+    assert type(label_mask_np) == np.ndarray
+    assert label_mask_np.dtype == np.uint8
+    assert np.all(label_mask_np == label_mask_ref.numpy())
+
+    with pytest.raises(AssertionError, match="color mapping for every color"):
+        rgb_to_label_mask(rgb_image.numpy(), {(255, 0, 0): 1, (0, 0, 255): 2})
+
+
+def test_label_mask_to_rgba() -> None:
+    mapping = LabelMapping(
+        {"a": 0, "b": 1, "c": 2},
+        last_valid_label_index=2,
+        label_colors={"a": "#FFFFFF", "b": "#000000", "c": "#FF0000"},
+    )
+    label_mask = torch.tensor([[0, 1], [2, 1]])
+    rgba_ref = torch.tensor(
+        [[[1, 1, 1, 1], [0, 0, 0, 1]], [[1, 0, 0, 1], [0, 0, 0, 1]]],
+        dtype=torch.float32,
+    )
+
+    rgba = label_mask_to_rgba(label_mask, mapping)
+    assert type(rgba) == torch.Tensor
+    assert torch.all(rgba == rgba_ref)
+
+    rgba_np = label_mask_to_rgba(label_mask.numpy(), mapping)
+    assert type(rgba_np) == np.ndarray
+    assert rgba_np.dtype == np.float32
+    assert np.all(rgba_np == rgba_ref.numpy())
